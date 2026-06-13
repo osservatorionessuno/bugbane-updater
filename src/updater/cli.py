@@ -31,8 +31,8 @@ def _index_html(meta: dict, full: str, deltas: list[str]) -> str:
 <h1>Bugbane indicators</h1>
 <p>schema {meta['schema']}, version {meta['version']}, built {meta['build_date']}</p>
 <ul>
-<li><a href="update.json">update.json</a> — signed metadata</li>
-<li><a href="{full}">{full}</a> — full STIX bundle (sha256 {meta['sha256']})</li>
+<li><a href="update.json">update.json</a></li>
+<li><a href="{full}">{full}</a></li>
 </ul>
 <h2>deltas</h2>
 <ul>

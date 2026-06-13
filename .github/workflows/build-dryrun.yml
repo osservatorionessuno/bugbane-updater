@@ -1,0 +1,31 @@
+name: build (dry run)
+
+# Manual-only: builds the feed and uploads dist/v1 as a workflow artifact.
+# No signing, no release, no archive restore — always starts at version 1.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}   # authenticates upstream fetches (rate limit)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+
+      - name: Build
+        run: bugbane-updater build --build-date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+      - name: Verify
+        run: bugbane-updater verify
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-v1
+          path: dist/v1

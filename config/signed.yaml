@@ -1,0 +1,8 @@
+# Fields merged verbatim into `signed` (all covered by the proof).
+# schema, sha256, version, build_date are generated and may not be set here.
+# Quote dates so YAML keeps them as strings.
+#
+# sunset: "2027-01-01"
+# transport:
+#   endpoint: "https://updates.example.org"
+#   ohttp_keys: "<base64 key config>"

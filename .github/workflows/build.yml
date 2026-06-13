@@ -1,0 +1,84 @@
+name: build
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [urgent-update]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+
+      - name: Restore archive from releases
+        run: |
+          mkdir -p archive
+          tags=$(gh release list --limit 50 --json tagName -q '[.[].tagName|select(startswith("v1."))][:5][]')
+          first=1
+          for tag in $tags; do
+            v=${tag#v1.}
+            d=$(mktemp -d)
+            gh release download "$tag" -p 'dist-v1-*.tar.gz' -D "$d"
+            tar xzf "$d"/dist-v1-*.tar.gz -C "$d"
+            sha=$(jq -r '(.signed // .).sha256' "$d/v1/update.json")
+            cp "$d/v1/$sha.json" "archive/indicators-$v.json"
+            [ "$first" = 1 ] && cp "$d/v1/update.json" archive/update.json && first=0
+          done
+
+      - name: Build
+        id: build
+        run: |
+          bugbane-updater build --build-date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [ -f dist/v1/update.json ]; then
+            echo "version=$(jq -r .version dist/v1/update.json)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sign with sigsum
+        if: steps.build.outputs.version
+        env:
+          SIGSUM_SUBMIT_KEY: ${{ secrets.SIGSUM_SUBMIT_KEY }}   # prod
+          SIGSUM_TEST_KEY: ${{ secrets.SIGSUM_TEST_KEY }}       # test log
+        run: |
+          if [ -n "$SIGSUM_SUBMIT_KEY" ]; then
+            key=$SIGSUM_SUBMIT_KEY; policy=sigsum-generic-2025-1
+          elif [ -n "$SIGSUM_TEST_KEY" ]; then
+            key=$SIGSUM_TEST_KEY; policy=sigsum-test1-2025
+          else
+            echo "no sigsum key set; releasing unsigned"; exit 0
+          fi
+          go install sigsum.org/sigsum-go/cmd/sigsum-submit@latest
+          printf '%s\n' "$key" > "$RUNNER_TEMP/sigsum.key"
+          chmod 600 "$RUNNER_TEMP/sigsum.key"
+          ssh-keygen -y -f "$RUNNER_TEMP/sigsum.key" > "$RUNNER_TEMP/sigsum.pub"
+          "$(go env GOPATH)/bin/sigsum-submit" -k "$RUNNER_TEMP/sigsum.key" \
+            -P "$policy" dist/v1/update.json
+          rm "$RUNNER_TEMP/sigsum.key"
+          bugbane-updater seal --proof dist/v1/update.json.proof --key "$RUNNER_TEMP/sigsum.pub"
+          rm dist/v1/update.json.proof
+
+      - name: Verify
+        if: steps.build.outputs.version
+        run: bugbane-updater verify
+
+      - name: Release
+        if: steps.build.outputs.version
+        run: |
+          v=${{ steps.build.outputs.version }}
+          tar czf "dist-v1-$v.tar.gz" -C dist v1   # servable tree: update.json, <sha>.json, deltas/
+          gh release create "v1.$v" -t "v1.$v" -n "indicators schema 1, version $v" \
+            "dist-v1-$v.tar.gz" "archive/manifest-$v.json"

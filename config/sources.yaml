@@ -1,0 +1,14 @@
+# indexes: upstream indicators.yaml files. Every github entry is fetched at
+# build time, so new upstream sources flow in with no manual change here.
+indexes:
+  - repo: mvt-project/mvt-indicators
+    branch: main
+    path: indicators.yaml
+
+# sources: your own extra STIX, same format, tracked by branch.
+sources: []
+#  - name: my-iocs
+#    repo: myorg/my-indicators
+#    branch: main
+#    paths:
+#      - indicators/custom.stix2

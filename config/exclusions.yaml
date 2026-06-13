@@ -1,0 +1,7 @@
+# False positives dropped at build time. Match by exact STIX id, or by exact
+# value against an object's name/quoted pattern literals.
+exclusions: []
+#  - value: "example.com"
+#    reason: "high false-positive rate, YYYY-MM-DD"
+#  - id: "indicator--00000000-0000-0000-0000-000000000000"
+#    reason: "confirmed benign, reported upstream YYYY-MM-DD"

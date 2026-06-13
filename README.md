@@ -18,7 +18,9 @@ The path prefix equals `signed.schema`. A breaking schema change publishes
 - `deltas/delta-<from>-<to>.diff`: zero-context unified diff between fulls,
   `patch`-compatible.
 - `index.html`: human-browsable listing (metadata, full, deltas, source repo);
-  not part of the protocol.
+  not part of the protocol. Rendered from `config/index.html.tmpl`
+  (`string.Template` `$version $schema $build_date $sha256 $full $deltas`);
+  omitted if the template is absent.
 
 ## Protocol
 

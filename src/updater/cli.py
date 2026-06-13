@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import shutil
+import string
 import subprocess
 import sys
 from pathlib import Path
@@ -16,30 +17,17 @@ from .sources import (expand_index, fetch_raw, load_exclusions, load_indexes,
 
 SCHEMA = 1
 DELTA_WINDOW = 5
-SOURCE_REPO = "https://github.com/osservatorionessuno/bugbane-updater"
 
 
 def _full(version: int) -> str:
     return f"indicators-{version}.json"
 
 
-def _index_html(meta: dict, full: str, deltas: list[str]) -> str:
+def _render_index(tmpl: str, meta: dict, full: str, deltas: list[str]) -> str:
     rows = "\n".join(f'<li><a href="deltas/{d}">{d}</a></li>' for d in deltas) or "<li>none</li>"
-    return f"""<!doctype html>
-<meta charset="utf-8">
-<title>Bugbane indicators v{meta['version']}</title>
-<h1>Bugbane indicators</h1>
-<p>schema {meta['schema']}, version {meta['version']}, built {meta['build_date']}</p>
-<ul>
-<li><a href="update.json">update.json</a></li>
-<li><a href="{full}">{full}</a></li>
-</ul>
-<h2>deltas</h2>
-<ul>
-{rows}
-</ul>
-<p><a href="{SOURCE_REPO}">source repository</a> · <a href="{SOURCE_REPO}/releases">release history</a></p>
-"""
+    return string.Template(tmpl).safe_substitute(
+        version=meta["version"], schema=meta["schema"], build_date=meta["build_date"],
+        sha256=meta["sha256"], full=full, deltas=rows)
 
 
 def cmd_build(args):
@@ -118,7 +106,10 @@ def cmd_build(args):
     signed |= {"version": version, "build_date": args.build_date}
     (dist / "update.json").write_bytes(rfc8785.dumps(signed))
     prev_file.write_bytes(rfc8785.dumps(signed))
-    (dist / "index.html").write_text(_index_html(signed, f"{full_hash}.json", deltas))
+    tmpl = config / "index.html.tmpl"
+    if tmpl.exists():
+        (dist / "index.html").write_text(
+            _render_index(tmpl.read_text(), signed, f"{full_hash}.json", deltas))
     print(f"version {version}: {len(objects)} objects, {len(deltas)} deltas")
 
 

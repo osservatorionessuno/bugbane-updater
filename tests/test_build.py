@@ -121,6 +121,7 @@ def test_e2e_build_twice_and_verify(tmp_path, monkeypatch, capsys):
     (tmp_path / "config").mkdir()
     (tmp_path / "config" / "sources.yaml").write_text(
         "sources:\n  - name: s\n    repo: x/y\n    paths: [f.json]\n")
+    (tmp_path / "config" / "index.html.tmpl").write_text("version $version sha $sha256\n$deltas\n")
     upstream = {"data": bundle_bytes([obj(1), obj(2)])}
     monkeypatch.setattr(cli, "resolve_sha", lambda repo, branch: "deadbeef")
     monkeypatch.setattr(cli, "fetch_raw", lambda repo, sha, path: upstream["data"])

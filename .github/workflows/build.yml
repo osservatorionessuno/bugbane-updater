@@ -37,7 +37,10 @@ jobs:
             tar xzf "$d"/dist-v1-*.tar.gz -C "$d"
             sha=$(jq -r '(.signed // .).sha256' "$d/v1/update.json")
             cp "$d/v1/$sha.json" "archive/indicators-$v.json"
-            [ "$first" = 1 ] && cp "$d/v1/update.json" archive/update.json && first=0
+            if [ "$first" = 1 ]; then
+              cp "$d/v1/update.json" archive/update.json
+              first=0
+            fi
           done
 
       - name: Build

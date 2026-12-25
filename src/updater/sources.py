@@ -73,7 +73,7 @@ def load_exclusions(path: Path) -> Exclusions:
 
 def _headers() -> dict:
     h = {"Accept": "application/vnd.github+json", "User-Agent": "bugbane-updater"}
-    if token := os.environ.get("GITHUB_TOKEN"):
+    if token := os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"):
         h["Authorization"] = f"Bearer {token}"
     return h
 
